@@ -57,7 +57,7 @@ section{padding-bottom:80px}
 <script>
 /* ===== DÁN CẤU HÌNH ===== */
 const CAU_HINH = { apiKey:"AIzaSyDG9oqkKOBJbx9POZndp6ti2DlLnFwk2IQ", authDomain:"traanii.firebaseapp.com", projectId:"traanii", appId:"1:377266899280:web:cb4b3a10e88d2b3b2b8455" };
-const ADMIN_UID = "uyB3AaaENXVhgBVsErWbcA1ADPG2";
+const ADMIN_UID = "";
 const DANG_NHAN = true;
 /* ======================== */
 
@@ -73,7 +73,8 @@ const TT = ["Đang trao đổi","Đã nhận","Đang làm","Hoàn thành"], LOAI
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let user=null, db=null, auth=null, trang="tos", khach="", tin=[], thoat=null;
-const D = {items:[{id:"1",kind:"mau",ten:"QR ren đen",loai:"QR",gia:"2k",anh:""}], orders:[], users:[], fb:[], chats:[]};
+const D = {items:[{id:"1",kind:"mau",ten:"QR ren đen",loai:"QR",gia:"2k",anh:""}], orders:[], users:[], fb:[], chats:[], vi:[], doi:[]};
+let tatVi=[];
 const admin = () => user && user.uid === ADMIN_UID;
 const toi = () => D.users.find(u => u.id === user?.uid) || {};
 const ten = () => user.email.split("@")[0];
@@ -88,6 +89,9 @@ if (CAU_HINH.apiKey) {
   auth.onAuthStateChanged(u => {
     user = u; khach = u && !admin() ? u.uid : ""; tin = []; thoat?.(); thoat = null; tatHop?.(); D.chats = [];
     if (admin()) tatHop = nghe("chats", db.collection("chats"));
+    tatVi.forEach(f=>f()); tatVi=[]; D.vi=[]; D.doi=[];
+    if (admin()) tatVi=[nghe("vi", db.collection("vi")), nghe("doi", db.collection("doi"))];
+    else if (u) tatVi=[db.doc(`vi/${u.uid}`).onSnapshot(d => { D.vi = d.exists ? [{id:d.id, ...d.data()}] : []; ve(); }, loi), nghe("doi", db.collection("doi").where("uid","==",u.uid))];
     if (khach) moChat(khach);
     ve();
   });
@@ -111,6 +115,15 @@ function xepHang(){
   return `<h2>Khách thân thiết</h2>${Object.values(tong).sort((a,b)=>b.t-a.t).slice(0,10).map((u,i)=>dong(u,i,`${u.n} đơn · ${u.t}k`)).join("") || "<p>Chưa có</p>"}
   <h2>Cao thủ lật thẻ</h2>${D.users.filter(u=>u.score).sort((a,b)=>b.score-a.score).slice(0,10).map((u,i)=>dong(u,i,u.score+" điểm")).join("") || "<p>Chưa có</p>"}`;
 }
+const diemCua = uid => Number(D.vi.find(v=>v.id===uid)?.diem)||0;
+function viDiem(){
+  if (!user) return "<p>Đăng nhập để tích điểm.</p>";
+  const ds = D.doi.slice().sort((a,b)=>(b.at?.seconds||0)-(a.at?.seconds||0));
+  return `<h2>Đổi điểm</h2><p>Bạn có <b>${diemCua(user.uid).toLocaleString("vi-VN")}</b> điểm (1 điểm = 1đ). Mỗi ngày nhận điểm 1 ván.</p>
+  <input id="so" type="number" min="1" placeholder="Số điểm muốn đổi"><button data-v="doi">Đổi</button>
+  ${ds.map(x=>`<div class="hang"><b>${esc(x.name)}</b><span>${Number(x.so)}đ · mã ${x.id}</span><span class="tt">${x.xong?"Đã dùng":"Chưa dùng"}</span>${admin()&&!x.xong?`<button data-v="dung" data-id="${x.id}">Đã trừ vào bill</button>`:""}</div>`).join("")}
+  ${admin() ? `<h2>Điểm mọi tài khoản</h2>${D.users.map(u=>`<div class="hang">${ava(u)}<b>${esc(u.name)}</b><span class="tt">${diemCua(u.id)} điểm</span></div>`).join("")}` : ""}`;
+}
 let bai=[], mo=[], xong=[], luot=0;
 function moiVan(){ bai=[..."🌹🦇🕯🗝🐍🎀🌹🦇🕯🗝🐍🎀"].sort(()=>Math.random()-.5); mo=[]; xong=[]; luot=0; }
 moiVan();
@@ -125,7 +138,7 @@ function ve(){
   if (trang==="don") h += D.orders.filter(o=>o.status<3 || o.uid===user?.uid).map(o=>don(o)).join("") || "<p>Chưa có đơn</p>";
   if (trang==="ql" && admin()) h += TT.map((t,i)=>`<h3>${t}</h3>${D.orders.filter(o=>o.status===i).map(o=>don(o,true)).join("")}`).join("");
   if (trang==="bxh") h = xepHang();
-  if (trang==="game") h += `<p>Lật các cặp giống nhau, càng ít lượt điểm càng cao. Lượt: ${luot}</p><div class="lat">${bai.map((x,i)=>`<button data-v="lat" data-id="${i}">${mo.includes(i)||xong.includes(i)?x:"✦"}</button>`).join("")}</div><button data-v="choilai">Chơi lại</button>`;
+  if (trang==="game") h += `<p>Lật các cặp giống nhau, càng ít lượt điểm càng cao. Lượt: ${luot}</p><div class="lat">${bai.map((x,i)=>`<button data-v="lat" data-id="${i}">${mo.includes(i)||xong.includes(i)?x:"✦"}</button>`).join("")}</div><button data-v="choilai">Chơi lại</button>` + viDiem();
   if (trang==="tin") {
     if (!user) h += "<p>Đăng nhập để nhắn với hwg.</p>";
     else {
@@ -144,7 +157,15 @@ const V = {
   choilai(){ moiVan(); ve(); },
   lat(i){ i=+i; if(mo.length>1||mo.includes(i)||xong.includes(i)) return; mo.push(i); ve(); if(mo.length<2) return; luot++;
     setTimeout(()=>{ if(bai[mo[0]]===bai[mo[1]]) xong.push(...mo); mo=[]; ve();
-      if(xong.length===bai.length){ const d=Math.max(10,160-luot*10); alert("Xong! "+d+" điểm"); if(user && d>(toi().score||0)) db.doc(`users/${user.uid}`).set({name:ten(),score:d},{merge:true}).catch(loi); } },600); },
+      if(xong.length===bai.length){ const d=Math.max(10,160-luot*10); alert("Xong! "+d+" điểm"); if(user) thuong(d); } },600); },
+  async doi(){ const so=Number($("#so").value), co=diemCua(user.uid);
+    if(!Number.isInteger(so)||so<1||so>co) return alert("Số điểm không hợp lệ.");
+    if(!confirm(`Đổi ${so} điểm lấy ${so}đ?`)) return;
+    const m=db.collection("doi").doc(), lo=db.batch();
+    lo.update(db.doc(`vi/${user.uid}`),{diem:co-so, doi:m.id});
+    lo.set(m,{uid:user.uid,name:ten(),so,xong:false,at:gio()});
+    await lo.commit(); alert("Đã đổi! Gửi mã này cho hwg khi thanh toán: "+m.id); },
+  async dung(id){ await db.doc(`doi/${id}`).update({xong:true}); },
   dn(){ hop('<input id="u" placeholder="Tên tài khoản (a-z, 0-9, _)"><input id="p" type="password" placeholder="Mật khẩu từ 6 ký tự"><br><button data-v="vao">Đăng nhập</button> <button data-v="tao">Tạo tài khoản</button>'); },
   async vao(_, moi){ const u=$("#u").value.trim().toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(u)) return alert("Tên 3–20 ký tự: a-z, 0-9, _");
     const c = await auth[moi?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](u+"@traanii.example",$("#p").value);
@@ -169,6 +190,11 @@ const V = {
   async xoafb(id){ await db.doc(`fb/${id}`).delete(); },
   kiem(){ const o=D.orders.find(x=>x.id===$("#ma").value.trim()); $("#kq").textContent = o ? `✔ Đơn có thật: ${o.name} · ${o.cat} · ${TT[o.status]}` : "✘ Không tìm thấy đơn này."; }
 };
+async function thuong(d){
+  if(d>(toi().score||0)) await db.doc(`users/${user.uid}`).set({name:ten(),score:d},{merge:true}).catch(loi);
+  try{ await db.doc(`vi/${user.uid}`).set({name:ten(), diem:firebase.firestore.FieldValue.increment(d), at:gio()},{merge:true}); alert(`+${d} điểm vào ví`); }
+  catch(e){ e.code==="permission-denied" ? alert("Hôm nay bạn đã nhận điểm rồi.") : loi(e); }
+}
 async function gui(uid, text){
   if(uid===user.uid) await db.doc(`chats/${uid}`).set({name:ten()});
   await db.collection(`chats/${uid}/m`).add({from:user.uid,text,at:gio()});
