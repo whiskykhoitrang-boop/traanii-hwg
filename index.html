@@ -57,7 +57,7 @@ section{padding-bottom:80px}
 <script>
 /* ===== DÁN CẤU HÌNH ===== */
 const CAU_HINH = { apiKey:"AIzaSyDG9oqkKOBJbx9POZndp6ti2DlLnFwk2IQ", authDomain:"traanii.firebaseapp.com", projectId:"traanii", appId:"1:377266899280:web:cb4b3a10e88d2b3b2b8455" };
-const ADMIN_UID = "uyB3AaaENXVhgBVsErWbcA1ADPG2";
+const ADMIN_UID = "";
 const DANG_NHAN = true;
 /* ======================== */
 
@@ -69,7 +69,7 @@ const TOS = {
 "Deadline":["QR: 2–5 ngày","Banner/Clg/Bdv: 3–6 ngày","Logo ele: 1–3 ngày","Logo com: 4–8 ngày","Avt ele: 3–4 ngày","Avt com: 7–14 ngày","Tùy số đơn hwg đang có, thời gian có thể nhanh/chậm hơn 1 tí","Done nhanh hơn trong Tết, các dịp lễ, cuối tuần"],
 "Worktime":["Sáng: bận full","Trưa: 11g30 – 13g","Chiều: bận full","Tối: 20g – 4g sáng hôm sau","Hè thì hwg rảnh nguyên ngày, trừ 16g – 20g"],
 "Warning":["Thời gian gần thi hwg có thể không trả đơn được, hwg sẽ báo trước để cân nhắc bill. Đơn bạn đã bank nếu không chờ được thì hwg refund, còn nếu chờ được thì thi xong hwg done gấp không tính thêm phí trong ngày"]};
-const TT = ["Đang trao đổi","Đã nhận","Đang làm","Hoàn thành"], LOAI = ["QR","Logo","Banner","Pinpost","Bdv","Avt"];
+const TT = ["Đang trao đổi","Đã nhận","Đang làm","Hoàn thành"], LOAI = ["QR","Watermark","Logo","Banner","Pinpost","Bdv","Avt"];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 let user=null, db=null, auth=null, trang="tos", khach="", tin=[], thoat=null;
@@ -101,7 +101,12 @@ function moChat(uid){
   thoat = db.collection(`chats/${uid}/m`).orderBy("at").limitToLast(100).onSnapshot(s => { tin = s.docs.map(d => d.data()); ve(); }, loi);
 }
 const ava = u => /^https:\/\//.test(u.avatar) ? `<img class="ava" src="${esc(u.avatar)}" alt="">` : `<span class="ava">${esc((u.name||"?")[0].toUpperCase())}</span>`;
-const the = m => `<div class="the"><div class="anh">${m.anh ? `<img src="${esc(m.anh)}" alt="">` : "✟"}</div><h3>${esc(m.ten)}</h3><p>${esc(m.loai)} ${esc(m.gia)}</p>
+let tim="", loc="";
+const bo = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d");
+function locThe(){ document.querySelectorAll(".the").forEach(t => t.hidden = (loc && t.dataset.loai!==loc) || !bo(t.dataset.tim).includes(bo(tim))); }
+document.addEventListener("input", e => { if(e.target.id==="tim"){ tim=e.target.value; locThe(); } });
+const thanhTim = () => `<input id="tim" type="search" placeholder="Tìm theo tên, loại, giá…" value="${esc(tim)}"><p style="margin-top:10px">${["",...LOAI].map(l=>`<button data-v="loc" data-id="${l}" class="${l===loc?"chon":""}">${l||"Tất cả"}</button>`).join(" ")}</p>`;
+const the = m => `<div class="the" data-loai="${esc(m.loai)}" data-tim="${esc(`${m.ten} ${m.loai} ${m.gia}`)}"><div class="anh">${m.anh ? `<img src="${esc(m.anh)}" alt="">` : "✟"}</div><h3>${esc(m.ten)}</h3><p>${esc(m.loai)} ${esc(m.gia)}</p>
   <button data-v="book" data-id="${m.id}">${m.kind==="mau" ? "Book" : "Muốn vibe này"}</button>${admin() ? ` <button data-v="sua" data-id="${m.id}">Sửa</button> <button data-v="xoa" data-id="${m.id}">Xóa</button>` : ""}</div>`;
 function don(o, ql){
   return `<div class="hang">${ava(o)}<b>${esc(o.name)}</b><span>${esc(o.cat)}</span><span class="tt">${TT[o.status]}</span>
@@ -134,7 +139,7 @@ function ve(){
   const nhap = $("#chu")?.value || "", ma = $("#ma")?.value || "";
   let h = `<h2>${M[trang]||""}</h2>`;
   if (trang==="tos") h = Object.entries(TOS).map(([k,v])=>`<h2>${k}</h2><ul class="tos">${v.map(l=>`<li>${l}</li>`).join("")}</ul>`).join("");
-  if (trang==="mau"||trang==="da") h += (admin()?`<button data-v="sua">+ Thêm</button>`:"") + `<div class="luoi">${D.items.filter(m=>m.kind===trang).map(the).join("")}</div>`;
+  if (trang==="mau"||trang==="da") h += (admin()?`<button data-v="sua">+ Thêm</button>`:"") + thanhTim() + `<div class="luoi">${D.items.filter(m=>m.kind===trang).map(the).join("")}</div>`;
   if (trang==="don") h += D.orders.filter(o=>o.status<3 || o.uid===user?.uid).map(o=>don(o)).join("") || "<p>Chưa có đơn</p>";
   if (trang==="ql" && admin()) h += TT.map((t,i)=>`<h3>${t}</h3>${D.orders.filter(o=>o.status===i).map(o=>don(o,true)).join("")}`).join("");
   if (trang==="bxh") h = xepHang();
@@ -149,10 +154,11 @@ function ve(){
   if (trang==="fb") h += D.fb.map(f=>`<div class="hang"><b>${esc(f.name)}</b><span>${"★".repeat(f.sao)}</span><span>${esc(f.text)}</span>${admin()?`<button data-v="xoafb" data-id="${f.id}">Xóa</button>`:""}</div>`).join("") || "<p>Chưa có feedback</p>";
   if (trang==="legit") h += `<p>Số đơn đã hoàn thành: <b>${D.orders.filter(o=>o.status===3).length}</b></p><input id="ma" placeholder="Nhập mã đơn" value="${esc(ma)}"><button data-v="kiem">Kiểm tra</button><p id="kq"></p>`;
   $("#noidung").innerHTML = h;
+  locThe();
 }
 function hop(h){ $("#hop").innerHTML = h + ' <button data-v="dong">Đóng</button>'; $("#hop").showModal(); }
 const V = {
-  trang(id){ trang=id; ve(); }, dong(){ $("#hop").close(); },
+  trang(id){ trang=id; tim=""; loc=""; ve(); }, loc(id){ loc=id; ve(); }, dong(){ $("#hop").close(); },
   async nhac(){ const a=$("#bai"); if(a.paused){ try{ await a.play(); }catch{ return alert("Chưa có file nhac.mp3"); } } else a.pause(); $("#nhac").textContent = a.paused?"♫ Bật nhạc":"❚❚ Tắt nhạc"; },
   choilai(){ moiVan(); ve(); },
   lat(i){ i=+i; if(mo.length>1||mo.includes(i)||xong.includes(i)) return; mo.push(i); ve(); if(mo.length<2) return; luot++;
@@ -173,8 +179,8 @@ const V = {
   tao(){ return V.vao(0,true); }, ra(){ return auth.signOut(); },
   async avatar(){ const a=prompt("Dán link ảnh (https://)", toi().avatar||""); if(a!==null) await db.doc(`users/${user.uid}`).set({name:ten(),avatar:a},{merge:true}); },
   book(id){ const m=D.items.find(x=>x.id===id); if(!DANG_NHAN) return alert("Hiện đang đầy slot."); if(!user) return V.dn();
-    hop(`<h3>${esc(m.ten)}</h3><select id="cat">${LOAI.map(l=>`<option ${l===m.loai?"selected":""}>${l}</option>`).join("")}</select><textarea id="yc" rows="4" placeholder="Yêu cầu, hạn cần nhận…"></textarea><label><input type="checkbox" id="ok" style="width:auto"> Mình đã đọc TOS</label><br><button data-v="dat" data-id="${id}">Đặt đơn</button>`); },
-  async dat(id){ if(!$("#ok").checked) return alert("Bạn tick đã đọc TOS nhé."); const m=D.items.find(x=>x.id===id), cat=$("#cat").value;
+    hop(`<h3>${esc(m.ten)}</h3><p>Loại: ${esc(m.loai)}</p><textarea id="yc" rows="4" placeholder="Yêu cầu, hạn cần nhận…"></textarea><label><input type="checkbox" id="ok" style="width:auto"> Mình đã đọc TOS</label><br><button data-v="dat" data-id="${id}">Đặt đơn</button>`); },
+  async dat(id){ if(!$("#ok").checked) return alert("Bạn tick đã đọc TOS nhé."); const m=D.items.find(x=>x.id===id), cat=m.loai;
     await db.collection("orders").add({uid:user.uid,name:ten(),avatar:toi().avatar||"",cat,status:0,price:0,at:gio()});
     await gui(user.uid, `Đặt ${cat} — ${m.ten}\n${$("#yc").value}`); $("#hop").close(); trang="tin"; ve(); },
   async gui(){ const t=$("#chu").value.trim(); if(!t) return; $("#chu").value=""; await gui(khach,t); },
@@ -201,7 +207,7 @@ async function gui(uid, text){
 }
 document.addEventListener("click", async e => {
   const b=e.target.closest("[data-v]"); if(!b) return; const v=b.dataset.v;
-  if(!db && !["trang","dong","nhac","lat","choilai"].includes(v)) return alert("Cần gắn Firebase trước.");
+  if(!db && !["trang","loc","dong","nhac","lat","choilai"].includes(v)) return alert("Cần gắn Firebase trước.");
   try{ await V[v](b.dataset.id); }catch(err){ loi(err); }
 });
 document.addEventListener("change", e => { if(e.target.dataset.don) db.doc(`orders/${e.target.dataset.don}`).update({status:+e.target.value}).catch(loi); });
