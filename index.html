@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traanii Hwg</title>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Be+Vietnam+Pro:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--den:#0b080a;--the:#171015;--hong:#f08cb4;--trang:#fbf3f6}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(ellipse at top,#3a1426,var(--den) 60%) var(--den);color:var(--trang);font:15px/1.6 "Be Vietnam Pro",sans-serif;min-height:100vh}
+h1,h2,h3{font-family:"Grenze Gotisch",serif;line-height:1.2}
+header,section{max-width:900px;margin:auto;padding:20px 16px;text-align:center}
+h1{font-size:clamp(48px,12vw,96px);color:var(--hong);text-shadow:0 0 24px #f08cb466}
+h2{font-size:34px;margin-bottom:12px}
+h2::before,h2::after{content:" ✦ ";color:var(--hong);font-size:18px}
+nav{position:sticky;top:0;background:#0b080aee;border-block:1px solid var(--hong);display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:8px}
+button,.nut{font:700 14px "Be Vietnam Pro",sans-serif;background:transparent;color:var(--trang);border:1px solid var(--hong);padding:8px 16px;border-radius:30px 4px;cursor:pointer;text-decoration:none}
+button.chon,button:hover,.nut{background:var(--hong);color:var(--den)}
+.luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin-top:16px}
+.the{background:var(--the);border:1px solid var(--hong);outline:1px solid #f08cb455;outline-offset:4px;border-radius:110px 110px 10px 10px;padding:14px}
+.anh{aspect-ratio:1;border-radius:96px 96px 6px 6px;background:#2a1420 center/cover;display:grid;place-items:center;font-size:44px;color:var(--hong)}
+.tos{text-align:left;background:var(--the);border:3px double var(--hong);padding:18px 22px;margin-top:12px}
+.tos li{margin-left:18px}
+input,textarea{width:100%;font:inherit;margin-top:8px;padding:8px 12px;border-radius:8px;border:1px solid var(--hong);background:var(--trang);color:var(--den)}
+dialog{background:var(--the);color:var(--trang);border:3px double var(--hong);width:min(380px,92vw);margin:auto;padding:20px}
+dialog button{margin-top:10px}
+select{font:inherit;padding:6px;border-radius:8px;margin:4px}
+.hang{display:flex;gap:10px;align-items:center;flex-wrap:wrap;text-align:left;background:var(--the);border:1px solid #f08cb466;border-radius:30px 6px;padding:10px 16px;margin-top:8px}
+.ava{width:42px;height:42px;border-radius:50%;object-fit:cover;background:var(--hong);color:var(--den);display:grid;place-items:center;font-weight:700}
+.anh img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.tt{margin-left:auto;border:1px solid var(--trang);border-radius:20px;padding:0 10px;font-size:13px}
+.tin{max-width:80%;width:fit-content;padding:8px 12px;border-radius:14px;background:var(--the);margin-top:6px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+.tin.toi{margin-left:auto;background:var(--hong);color:var(--den)}
+.lat{display:grid;grid-template-columns:repeat(4,64px);gap:8px;justify-content:center;margin:12px}
+.lat button{height:64px;font-size:26px;padding:0}
+#nhac{position:fixed;left:10px;bottom:10px;z-index:5;background:var(--the)}
+section{padding-bottom:80px}
+</style>
+</head>
+<body>
+<header><h1>Traanii Hwg</h1><p>Design QR · banner · logo · avt</p><p id="trangthai"></p><div id="tk"></div></header>
+<nav id="menu"></nav>
+<section id="noidung"></section>
+<dialog id="hop"></dialog>
+<audio id="bai" src="nhac.mp3" loop></audio>
+<button id="nhac" data-v="nhac">♫ Bật nhạc</button>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== DÁN CẤU HÌNH ===== */
+const CAU_HINH = { apiKey:"", authDomain:"", projectId:"", appId:"" };
+const ADMIN_UID = "";
+const DANG_NHAN = true;
+/* ======================== */
+
+const TOS = {
+"Điều khoản":["Làm được 1 nửa = bank","Sửa free 5 lần, hết 5 lần thì +1k/lần","Thêm hoặc đổi nội dung bdv +5k/lần"],
+"Giá QR":["Chỉ thay QR: 2k/pic","Thay char: 4k/pic","Tyc: 3k–10k/pic","Nếu rối, nhiều chi tiết +5k/pic"],
+"Giá khác":["Banner/Clg: 10k/pic","Bdv: 5k–40k/pic","Logo ele có sẵn: 2k–3k/1c","Logo vẽ ele tyc: 10k–30k/1c","Avt ele có sẵn: 10k–15k/pic","Avt vẽ ele tyc: 30k–50k/pic","Độc quyền: +10k"],
+"Note":["Bank = Bill, không bill = chưa bank, không giải quyết","Không nhận card","Từ 3 đơn trở lên giảm 10% tổng bill","Từ 5 đơn trở lên giảm 10% tổng bill + tặng 1 dịch vụ bất kỳ (khách chọn)","Không nhận đổi màu ele có sẵn","Done gấp: x2 tổng bill, nhanh nhất là trong vòng 2 và không quá 12 tiếng kể từ khi hwg nhận"],
+"Deadline":["QR: 2–5 ngày","Banner/Clg/Bdv: 3–6 ngày","Logo ele: 1–3 ngày","Logo com: 4–8 ngày","Avt ele: 3–4 ngày","Avt com: 7–14 ngày","Tùy số đơn hwg đang có, thời gian có thể nhanh/chậm hơn 1 tí","Done nhanh hơn trong Tết, các dịp lễ, cuối tuần"],
+"Worktime":["Sáng: bận full","Trưa: 11g30 – 13g","Chiều: bận full","Tối: 20g – 4g sáng hôm sau","Hè thì hwg rảnh nguyên ngày, trừ 16g – 20g"],
+"Warning":["Thời gian gần thi hwg có thể không trả đơn được, hwg sẽ báo trước để cân nhắc bill. Đơn bạn đã bank nếu không chờ được thì hwg refund, còn nếu chờ được thì thi xong hwg done gấp không tính thêm phí trong ngày"]};
+const TT = ["Đang trao đổi","Đã nhận","Đang làm","Hoàn thành"], LOAI = ["QR","Logo","Banner","Pinpost","Bdv","Avt"];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+let user=null, db=null, auth=null, trang="tos", khach="", tin=[], thoat=null;
+const D = {items:[{id:"1",kind:"mau",ten:"QR ren đen",loai:"QR",gia:"2k",anh:""}], orders:[], users:[], fb:[], chats:[]};
+const admin = () => user && user.uid === ADMIN_UID;
+const toi = () => D.users.find(u => u.id === user?.uid) || {};
+const ten = () => user.email.split("@")[0];
+const gio = () => firebase.firestore.FieldValue.serverTimestamp();
+const loi = e => alert("Có lỗi: " + e.message);
+const nghe = (c, q) => q.onSnapshot(s => { D[c] = s.docs.map(d => ({id:d.id, ...d.data()})); ve(); }, loi);
+
+if (CAU_HINH.apiKey) {
+  firebase.initializeApp(CAU_HINH); auth = firebase.auth(); db = firebase.firestore(); D.items = [];
+  ["items","orders","users","fb"].forEach(c => nghe(c, db.collection(c)));
+  let tatHop;
+  auth.onAuthStateChanged(u => {
+    user = u; khach = u && !admin() ? u.uid : ""; tin = []; thoat?.(); thoat = null; tatHop?.(); D.chats = [];
+    if (admin()) tatHop = nghe("chats", db.collection("chats"));
+    if (khach) moChat(khach);
+    ve();
+  });
+}
+function moChat(uid){
+  khach = uid; thoat?.();
+  thoat = db.collection(`chats/${uid}/m`).orderBy("at").limitToLast(100).onSnapshot(s => { tin = s.docs.map(d => d.data()); ve(); }, loi);
+}
+const ava = u => /^https:\/\//.test(u.avatar) ? `<img class="ava" src="${esc(u.avatar)}" alt="">` : `<span class="ava">${esc((u.name||"?")[0].toUpperCase())}</span>`;
+const the = m => `<div class="the"><div class="anh">${m.anh ? `<img src="${esc(m.anh)}" alt="">` : "✟"}</div><h3>${esc(m.ten)}</h3><p>${esc(m.loai)} ${esc(m.gia)}</p>
+  <button data-v="book" data-id="${m.id}">${m.kind==="mau" ? "Book" : "Muốn vibe này"}</button>${admin() ? ` <button data-v="sua" data-id="${m.id}">Sửa</button> <button data-v="xoa" data-id="${m.id}">Xóa</button>` : ""}</div>`;
+function don(o, ql){
+  return `<div class="hang">${ava(o)}<b>${esc(o.name)}</b><span>${esc(o.cat)}</span><span class="tt">${TT[o.status]}</span>
+  ${ql ? `<select data-don="${o.id}">${TT.map((t,i)=>`<option value="${i}" ${i===o.status?"selected":""}>${t}</option>`).join("")}</select><button data-v="gia" data-id="${o.id}">${Number(o.price)||0}k</button><button data-v="nhan" data-id="${o.uid}">Nhắn</button><button data-v="huy" data-id="${o.id}">Xóa</button>` : ""}
+  ${o.uid===user?.uid ? `<small>Mã đơn: ${o.id}</small>${o.status===3 ? `<button data-v="fb" data-id="${o.id}">Feedback</button>` : ""}` : ""}</div>`;
+}
+function xepHang(){
+  const tong = {};
+  D.orders.filter(o=>o.status===3).forEach(o => { (tong[o.uid] ||= {name:o.name, avatar:o.avatar, n:0, t:0}); tong[o.uid].n++; tong[o.uid].t += Number(o.price)||0; });
+  const dong = (u,i,x) => `<div class="hang"><b>#${i+1}</b>${ava(u)}<b>${esc(u.name)}</b><span class="tt">${x}</span></div>`;
+  return `<h2>Khách thân thiết</h2>${Object.values(tong).sort((a,b)=>b.t-a.t).slice(0,10).map((u,i)=>dong(u,i,`${u.n} đơn · ${u.t}k`)).join("") || "<p>Chưa có</p>"}
+  <h2>Cao thủ lật thẻ</h2>${D.users.filter(u=>u.score).sort((a,b)=>b.score-a.score).slice(0,10).map((u,i)=>dong(u,i,u.score+" điểm")).join("") || "<p>Chưa có</p>"}`;
+}
+let bai=[], mo=[], xong=[], luot=0;
+function moiVan(){ bai=[..."🌹🦇🕯🗝🐍🎀🌹🦇🕯🗝🐍🎀"].sort(()=>Math.random()-.5); mo=[]; xong=[]; luot=0; }
+moiVan();
+function ve(){
+  const M = {tos:"TOS",da:"Tủ trưng bày",mau:"Tiệm mẫu",don:"Đơn đang làm",bxh:"Xếp hạng",game:"Minigame",tin:"Tin nhắn",fb:"Feedback",legit:"Check legit", ...(admin()?{ql:"Quản lý"}:{})};
+  $("#menu").innerHTML = Object.entries(M).map(([k,v])=>`<button data-v="trang" data-id="${k}" class="${k===trang?"chon":""}">${v}</button>`).join("");
+  $("#tk").innerHTML = user ? `${esc(ten())} <button data-v="avatar">Đổi avatar</button> <button data-v="ra">Thoát</button>` : `<button data-v="dn">Đăng nhập / Tạo tài khoản</button>`;
+  const nhap = $("#chu")?.value || "", ma = $("#ma")?.value || "";
+  let h = `<h2>${M[trang]||""}</h2>`;
+  if (trang==="tos") h = Object.entries(TOS).map(([k,v])=>`<h2>${k}</h2><ul class="tos">${v.map(l=>`<li>${l}</li>`).join("")}</ul>`).join("");
+  if (trang==="mau"||trang==="da") h += (admin()?`<button data-v="sua">+ Thêm</button>`:"") + `<div class="luoi">${D.items.filter(m=>m.kind===trang).map(the).join("")}</div>`;
+  if (trang==="don") h += D.orders.filter(o=>o.status<3 || o.uid===user?.uid).map(o=>don(o)).join("") || "<p>Chưa có đơn</p>";
+  if (trang==="ql" && admin()) h += TT.map((t,i)=>`<h3>${t}</h3>${D.orders.filter(o=>o.status===i).map(o=>don(o,true)).join("")}`).join("");
+  if (trang==="bxh") h = xepHang();
+  if (trang==="game") h += `<p>Lật các cặp giống nhau, càng ít lượt điểm càng cao. Lượt: ${luot}</p><div class="lat">${bai.map((x,i)=>`<button data-v="lat" data-id="${i}">${mo.includes(i)||xong.includes(i)?x:"✦"}</button>`).join("")}</div><button data-v="choilai">Chơi lại</button>`;
+  if (trang==="tin") {
+    if (!user) h += "<p>Đăng nhập để nhắn với hwg.</p>";
+    else {
+      if (admin()) h += D.chats.map(c=>`<button data-v="nhan" data-id="${c.id}" class="${c.id===khach?"chon":""}">${esc(c.name)}</button>`).join(" ");
+      if (khach) h += tin.map(t=>`<div class="tin ${t.from===user.uid?"toi":""}">${esc(t.text)}</div>`).join("") + `<textarea id="chu" maxlength="1000" placeholder="Nhắn gì đó…">${esc(nhap)}</textarea><button data-v="gui">Gửi</button>`;
+    }
+  }
+  if (trang==="fb") h += D.fb.map(f=>`<div class="hang"><b>${esc(f.name)}</b><span>${"★".repeat(f.sao)}</span><span>${esc(f.text)}</span>${admin()?`<button data-v="xoafb" data-id="${f.id}">Xóa</button>`:""}</div>`).join("") || "<p>Chưa có feedback</p>";
+  if (trang==="legit") h += `<p>Số đơn đã hoàn thành: <b>${D.orders.filter(o=>o.status===3).length}</b></p><input id="ma" placeholder="Nhập mã đơn" value="${esc(ma)}"><button data-v="kiem">Kiểm tra</button><p id="kq"></p>`;
+  $("#noidung").innerHTML = h;
+}
+function hop(h){ $("#hop").innerHTML = h + ' <button data-v="dong">Đóng</button>'; $("#hop").showModal(); }
+const V = {
+  trang(id){ trang=id; ve(); }, dong(){ $("#hop").close(); },
+  async nhac(){ const a=$("#bai"); if(a.paused){ try{ await a.play(); }catch{ return alert("Chưa có file nhac.mp3"); } } else a.pause(); $("#nhac").textContent = a.paused?"♫ Bật nhạc":"❚❚ Tắt nhạc"; },
+  choilai(){ moiVan(); ve(); },
+  lat(i){ i=+i; if(mo.length>1||mo.includes(i)||xong.includes(i)) return; mo.push(i); ve(); if(mo.length<2) return; luot++;
+    setTimeout(()=>{ if(bai[mo[0]]===bai[mo[1]]) xong.push(...mo); mo=[]; ve();
+      if(xong.length===bai.length){ const d=Math.max(10,160-luot*10); alert("Xong! "+d+" điểm"); if(user && d>(toi().score||0)) db.doc(`users/${user.uid}`).set({name:ten(),score:d},{merge:true}).catch(loi); } },600); },
+  dn(){ hop('<input id="u" placeholder="Tên tài khoản (a-z, 0-9, _)"><input id="p" type="password" placeholder="Mật khẩu từ 6 ký tự"><br><button data-v="vao">Đăng nhập</button> <button data-v="tao">Tạo tài khoản</button>'); },
+  async vao(_, moi){ const u=$("#u").value.trim().toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(u)) return alert("Tên 3–20 ký tự: a-z, 0-9, _");
+    const c = await auth[moi?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](u+"@traanii.example",$("#p").value);
+    if(moi) await db.doc(`users/${c.user.uid}`).set({name:u,avatar:"",score:0},{merge:true}); $("#hop").close(); },
+  tao(){ return V.vao(0,true); }, ra(){ return auth.signOut(); },
+  async avatar(){ const a=prompt("Dán link ảnh (https://)", toi().avatar||""); if(a!==null) await db.doc(`users/${user.uid}`).set({name:ten(),avatar:a},{merge:true}); },
+  book(id){ const m=D.items.find(x=>x.id===id); if(!DANG_NHAN) return alert("Hiện đang đầy slot."); if(!user) return V.dn();
+    hop(`<h3>${esc(m.ten)}</h3><select id="cat">${LOAI.map(l=>`<option ${l===m.loai?"selected":""}>${l}</option>`).join("")}</select><textarea id="yc" rows="4" placeholder="Yêu cầu, hạn cần nhận…"></textarea><label><input type="checkbox" id="ok" style="width:auto"> Mình đã đọc TOS</label><br><button data-v="dat" data-id="${id}">Đặt đơn</button>`); },
+  async dat(id){ if(!$("#ok").checked) return alert("Bạn tick đã đọc TOS nhé."); const m=D.items.find(x=>x.id===id), cat=$("#cat").value;
+    await db.collection("orders").add({uid:user.uid,name:ten(),avatar:toi().avatar||"",cat,status:0,price:0,at:gio()});
+    await gui(user.uid, `Đặt ${cat} — ${m.ten}\n${$("#yc").value}`); $("#hop").close(); trang="tin"; ve(); },
+  async gui(){ const t=$("#chu").value.trim(); if(!t) return; $("#chu").value=""; await gui(khach,t); },
+  nhan(uid){ trang="tin"; tin=[]; moChat(uid); ve(); },
+  async gia(id){ const g=prompt("Giá đơn (nghìn đồng)"); if(g!==null) await db.doc(`orders/${id}`).update({price:Number(g)||0}); },
+  async huy(id){ if(confirm("Xóa đơn?")) await db.doc(`orders/${id}`).delete(); },
+  sua(id){ const m=D.items.find(x=>x.id===id)||{kind:trang,loai:"QR"};
+    hop(`<input id="f_ten" placeholder="Tên" value="${esc(m.ten)}"><select id="f_loai">${LOAI.map(l=>`<option ${l===m.loai?"selected":""}>${l}</option>`).join("")}</select><input id="f_gia" placeholder="Giá" value="${esc(m.gia)}"><input id="f_anh" placeholder="Tên file ảnh hoặc link" value="${esc(m.anh)}"><br><button data-v="luu" data-id="${m.id||""}">Lưu</button>`); },
+  async luu(id){ const d={kind:trang}; ["ten","loai","gia","anh"].forEach(k=>d[k]=$("#f_"+k).value.trim()); await (id?db.doc(`items/${id}`).set(d):db.collection("items").add(d)); $("#hop").close(); },
+  async xoa(id){ if(confirm("Xóa mẫu này?")) await db.doc(`items/${id}`).delete(); },
+  fb(id){ hop(`<select id="sao">${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join("")}</select> sao<textarea id="nx" maxlength="500"></textarea><button data-v="dang" data-id="${id}">Đăng</button>`); },
+  async dang(id){ await db.doc(`fb/${id}`).set({uid:user.uid,name:ten(),sao:+$("#sao").value,text:$("#nx").value.trim()}); $("#hop").close(); },
+  async xoafb(id){ await db.doc(`fb/${id}`).delete(); },
+  kiem(){ const o=D.orders.find(x=>x.id===$("#ma").value.trim()); $("#kq").textContent = o ? `✔ Đơn có thật: ${o.name} · ${o.cat} · ${TT[o.status]}` : "✘ Không tìm thấy đơn này."; }
+};
+async function gui(uid, text){
+  if(uid===user.uid) await db.doc(`chats/${uid}`).set({name:ten()});
+  await db.collection(`chats/${uid}/m`).add({from:user.uid,text,at:gio()});
+}
+document.addEventListener("click", async e => {
+  const b=e.target.closest("[data-v]"); if(!b) return; const v=b.dataset.v;
+  if(!db && !["trang","dong","nhac","lat","choilai"].includes(v)) return alert("Cần gắn Firebase trước.");
+  try{ await V[v](b.dataset.id); }catch(err){ loi(err); }
+});
+document.addEventListener("change", e => { if(e.target.dataset.don) db.doc(`orders/${e.target.dataset.don}`).update({status:+e.target.value}).catch(loi); });
+$("#trangthai").textContent = DANG_NHAN ? "● Đang nhận đơn" : "○ Tạm đầy slot";
+ve();
+</script>
+</body>
+</html>
