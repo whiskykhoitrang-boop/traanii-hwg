@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Traanii Hwg</title>
-<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Be+Vietnam+Pro:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Grenze+Gotisch:wght@500;700&family=Be+Vietnam+Pro:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--den:#0b080a;--the:#171015;--hong:#f08cb4;--trang:#fbf3f6}
 *{box-sizing:border-box;margin:0}
@@ -47,9 +47,24 @@ section{padding-bottom:80px}
 .tin img{max-width:100%;border-radius:8px;display:block}
 .buoc{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;font-size:11px;text-align:center}
 .buoc span{border-top:5px solid #ffffff22;opacity:.5}.buoc span.qua{border-color:var(--hong);opacity:1}
+@font-face{font-family:"ChuKy";src:url("chu.ttf"),url("chu.otf");font-display:swap}
+#cong{position:fixed;inset:0;z-index:10;background:#000;overflow:auto;display:flex}
+#cong[hidden]{display:none}
+.khung{position:relative;margin:auto;width:min(100vw,56.27vh);aspect-ratio:736/1308;flex:none;background:url(nen-vao.jpg) center/100% 100%;container-type:inline-size;color:var(--hong);text-align:center}
+.viet{position:absolute;top:11%;left:6%;right:6%;font:400 17cqw/1.7 "ChuKy","Great Vibes",cursive;white-space:nowrap;color:#fff;text-shadow:0 0 14px var(--hong);clip-path:inset(0 100% 0 0);animation:viet 3.2s .5s ease-in-out forwards}
+@keyframes viet{to{clip-path:inset(0 -5% 0 0)}}
+.vao{position:absolute;top:52%;left:16%;right:16%;font-size:max(13px,3.8cqw)}
+.vao h2{font-size:8cqw;margin:0}.vao h2::before,.vao h2::after{content:none}
+.vao input{background:#000c;color:var(--hong);border-color:var(--hong);text-align:center}
+.vao input::placeholder{color:var(--hong);opacity:.7}
+.vao button{color:var(--hong);margin-top:10px}.vao button:hover{color:var(--den)}
 </style>
 </head>
 <body>
+<div id="cong"><div class="khung"><div class="viet" aria-label="Traanii Hwg">Traanii Hwg</div>
+<div class="vao"><h2>Mời bạn vào tiệm</h2><p>Đăng nhập hoặc tạo tài khoản để tiếp tục</p>
+<input id="u" placeholder="Tên tài khoản" autocomplete="username"><input id="p" type="password" placeholder="Mật khẩu (từ 6 ký tự)" autocomplete="current-password">
+<button data-v="vao">Đăng nhập</button> <button data-v="tao">Tạo tài khoản</button></div></div></div>
 <header><h1>Traanii Hwg</h1><p>Design QR · banner · logo · avt</p><p id="trangthai"></p><div id="tk"></div></header>
 <nav id="menu"></nav>
 <section id="noidung"></section>
@@ -137,6 +152,7 @@ let bai=[], mo=[], xong=[], luot=0;
 function moiVan(){ bai=[..."🌹🦇🕯🗝🐍🎀🌹🦇🕯🗝🐍🎀"].sort(()=>Math.random()-.5); mo=[]; xong=[]; luot=0; }
 moiVan();
 function ve(){
+  $("#cong").hidden = !!user;
   const M = {tos:"TOS",da:"Tủ trưng bày",mau:"Tiệm mẫu",don:"Đơn hàng",bxh:"Xếp hạng",game:"Minigame",tin:"Tin nhắn",fb:"Feedback",legit:"Check legit", ...(admin()?{ql:"Quản lý"}:{})};
   $("#menu").innerHTML = Object.entries(M).map(([k,v])=>`<button data-v="trang" data-id="${k}" class="${k===trang?"chon":""}">${v}</button>`).join("");
   $("#tk").innerHTML = user ? `${esc(ten())} <button data-v="avatar">Đổi avatar</button> <button data-v="ra">Thoát</button>` : `<button data-v="dn">Đăng nhập / Tạo tài khoản</button>`;
@@ -188,7 +204,7 @@ const V = {
   dn(){ hop('<input id="u" placeholder="Tên tài khoản (a-z, 0-9, _)"><input id="p" type="password" placeholder="Mật khẩu từ 6 ký tự"><br><button data-v="vao">Đăng nhập</button> <button data-v="tao">Tạo tài khoản</button>'); },
   async vao(_, moi){ const u=$("#u").value.trim().toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(u)) return alert("Tên 3–20 ký tự: a-z, 0-9, _");
     const c = await auth[moi?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](u+"@traanii.example",$("#p").value);
-    if(moi) await db.doc(`users/${c.user.uid}`).set({name:u,avatar:"",score:0},{merge:true}); $("#hop").close(); },
+    if(moi) await db.doc(`users/${c.user.uid}`).set({name:u,avatar:"",score:0},{merge:true}); $("#hop").close(); $("#p").value=""; },
   tao(){ return V.vao(0,true); }, ra(){ return auth.signOut(); },
   async avatar(){ const a=await chonAnh(160,true); if(a) await db.doc(`users/${user.uid}`).set({name:ten(),avatar:a},{merge:true}); },
   book(id){ const m=D.items.find(x=>x.id===id); if(!DANG_NHAN) return alert("Hiện đang đầy slot."); if(!user) return V.dn();
