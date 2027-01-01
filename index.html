@@ -63,6 +63,12 @@ section{padding-bottom:80px}
  .khung{width:100%;height:100%;min-height:640px;aspect-ratio:auto;background:url(nen-vao-ngang.jpg) center/100% 100%;container-type:size}
  .viet{top:14%;left:50%;width:min(46cqw,100cqh);transform:translateX(-50%)}
  .vao{top:62%;left:50%;right:auto;width:340px;transform:translateX(-50%);font-size:14px}.vao h2{font-size:38px}}
+.ds{max-width:480px;margin:16px auto;display:grid;gap:14px}
+.ds .muc{display:flex;align-items:center;gap:16px;text-align:left;width:100%;padding:16px 18px;border-radius:24px;background:var(--the);color:var(--trang);border-color:#f08cb466}
+.ds .muc:hover{border-color:var(--hong);background:#2a1420}
+.muc i{flex:none;width:48px;height:48px;border-radius:16px;background:#f08cb433;display:grid;place-items:center;font-style:normal;font-size:22px}
+.muc span{flex:1}.muc b{display:block;font:500 22px "Grenze Gotisch",serif;color:var(--hong)}
+.muc small{font-weight:400;font-size:13px}.muc em{font-style:normal;font-size:22px;color:var(--hong)}
 </style>
 </head>
 <body>
@@ -159,10 +165,14 @@ moiVan();
 function ve(){
   $("#cong").hidden = !!user;
   const M = {tos:"TOS",da:"Tủ trưng bày",mau:"Tiệm mẫu",don:"Đơn hàng",bxh:"Xếp hạng",game:"Minigame",tin:"Tin nhắn",fb:"Feedback",legit:"Check legit", ...(admin()?{ql:"Quản lý"}:{})};
-  $("#menu").innerHTML = Object.entries(M).map(([k,v])=>`<button data-v="trang" data-id="${k}" class="${k===trang?"chon":""}">${v}</button>`).join("");
+  M.kham = "Khám phá";
+  const GOM = [["da","🖼","Những mẫu khách đã book để bạn tham khảo."],["mau","🎀","Chọn mẫu ưng ý và book trực tiếp."],["don","📜","Theo dõi đơn của bạn đang tới đâu."],["game","🃏","Lật thẻ tích điểm, trừ thẳng vào đơn."],["legit","🔎","Nhập mã để kiểm tra đơn thật."],["fb","💌","Khách nói gì về hwg."]];
+  const chinh = GOM.some(g=>g[0]===trang) ? "kham" : trang;
+  $("#menu").innerHTML = ["tos","kham","tin","bxh",...(admin()?["ql"]:[])].map(k=>`<button data-v="trang" data-id="${k}" class="${k===chinh?"chon":""}">${M[k]}</button>`).join("");
   $("#tk").innerHTML = user ? `${esc(ten())} <button data-v="avatar">Đổi avatar</button> <button data-v="ra">Thoát</button>` : `<button data-v="dn">Đăng nhập / Tạo tài khoản</button>`;
   const nhap = $("#chu")?.value || "", ma = $("#ma")?.value || "";
   let h = `<h2>${M[trang]||""}</h2>`;
+  if (trang==="kham") h += `<div class="ds">${GOM.map(([k,bieu,mota])=>`<button class="muc" data-v="trang" data-id="${k}"><i>${bieu}</i><span><b>${M[k]}</b><small>${mota}</small></span><em>→</em></button>`).join("")}</div>`;
   if (trang==="tos") h = Object.entries(TOS).map(([k,v])=>`<h2>${k}</h2><ul class="tos">${v.map(l=>`<li>${l}</li>`).join("")}</ul>`).join("");
   if (trang==="mau"||trang==="da") h += (admin()?`<button data-v="sua">+ Thêm</button>`:"") + thanhTim() + `<div class="luoi">${D.items.filter(m=>m.kind===trang).map(the).join("")}</div>`;
   if (trang==="don") h = (user ? `<h2>Đơn của bạn</h2>${D.orders.filter(o=>o.uid===user.uid).map(o=>don(o)).join("") || "<p>Bạn chưa có đơn</p>"}` : "<p>Đăng nhập để theo dõi đơn của bạn.</p>")
